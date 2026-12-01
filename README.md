@@ -47,6 +47,53 @@ El usuario de la API solo puede operar dentro del esquema `gym`.
 Al arrancar, Sequelize crea las tablas que todavía no existan. `sync()` no altera
 tablas existentes; los cambios de esquema posteriores deben gestionarse con
 migraciones antes de desplegar en producción.
+
+## Prueba gratuita en Render y Neon
+
+El archivo `render.yaml` configura un servicio web gratuito en Render para pruebas.
+No se incluye una base de Render: sus bases gratuitas vencen a los 30 días.
+La base PostgreSQL se crea por separado en Neon.
+
+1. Crea un proyecto gratuito en Neon y, en su editor SQL, ejecuta
+   `CREATE SCHEMA IF NOT EXISTS gym;` usando un usuario con permisos para crear
+   tablas en ese esquema.
+2. Sube los cambios del backend a GitHub y crea un Blueprint en Render desde
+   ese repositorio. Selecciona la rama que contiene `render.yaml`.
+3. En Render, introduce `DATABASE_URL` con la URL de conexión de Neon con TLS,
+   `ADMIN_EMAIL` y una contraseña única y robusta en `ADMIN_PASSWORD`. La URL
+   de la base contiene una contraseña: no la publiques ni la compartas.
+   Render genera por separado `API_TOKEN`, `MEMBER_SESSION_SECRET` y
+   `ADMIN_SESSION_SECRET`. No cambies los secretos en cada despliegue: al
+   cambiarlos se invalidan tokens o sesiones existentes.
+4. Comprueba en los logs que el backend inició y abre
+   `https://<tu-servicio>.onrender.com/api/health`. Esa respuesta confirma que
+   el servidor responde, pero por sí sola no comprueba una consulta a la base.
+   Prueba también el inicio de sesión o una consulta funcional.
+5. Para conectar la app, configura `EXPO_PUBLIC_API_URL` como
+   `https://<tu-servicio>.onrender.com/api` en el perfil de EAS y genera otro
+   APK. El APK local anterior sigue apuntando a la computadora.
+
+Una base nueva está vacía: no contiene los socios, contraseñas, fotos ni planes
+locales. Para conservarlos hay que migrarlos de forma segura, con autorización
+y copia de respaldo; `sequelize.sync()` no copia datos ni aplica migraciones a
+tablas existentes.
+
+**Limitaciones de la prueba:** Render suspende el servicio gratuito tras 15
+minutos sin tráfico; al reactivarse puede tardar aproximadamente un minuto. Los
+recordatorios que dependen del proceso pueden retrasarse o perderse mientras
+está suspendido. Render gratuito bloquea los puertos SMTP 25, 465 y 587: el
+correo de inscripción y recuperación requiere adaptar el envío a un proveedor
+compatible por HTTPS. En producción no se imprimen códigos de recuperación en
+los logs y los correos `.invalid` no reciben mensajes. Las notificaciones push
+requieren su configuración adicional.
+
+El panel web también necesita desplegarse y configurarse por separado. Su cookie
+`SameSite=Strict` requiere servir panel y API bajo el mismo sitio HTTPS; dos
+dominios `onrender.com` independientes no resuelven ese requisito. El servicio
+gratuito es para pruebas, no para datos reales ni funcionamiento garantizado.
+
+## Migraciones
+
 En bases existentes, ejecuta las migraciones que falten antes de arrancar:
 `migrations/20261014-add-member-dni-address.sql` añade DNI y domicilio
 (obligatorios para nuevas altas; el DNI debe tener entre 7 y 8 dígitos y es
