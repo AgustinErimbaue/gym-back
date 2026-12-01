@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS gym."AdminSession" (
+  token_hash VARCHAR(64) PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS admin_session_expires_at ON gym."AdminSession"(expires_at);

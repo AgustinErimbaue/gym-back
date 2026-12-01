@@ -358,7 +358,7 @@ Registrar una asistencia requiere un socio activo y una membresía vigente:
 - `POSTGRES_PORT`: puerto local publicado para PostgreSQL (por defecto `5432`, solo accesible desde el equipo local)
 - `DATABASE_URL`: URL de conexión PostgreSQL
 - `CORS_ORIGIN`: orígenes permitidos separados por comas; si se omite, CORS queda desactivado
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`: servidor SMTP, puerto, conexión TLS, credenciales y remitente usados para los correos de solicitudes públicas, incluidas las inscripciones web que inician el checkout. Usa `SMTP_SECURE=true` normalmente con el puerto 465 y `false` con 587.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`: servidor SMTP, puerto, conexión TLS, credenciales y remitente usados para los correos de solicitudes públicas, incluidas las inscripciones web que inician el checkout. Usa `SMTP_SECURE=true` normalmente con el puerto 465 y `false` con 587; con `false` se exige STARTTLS y falla el envío si el servidor no lo admite.
 - `MP_DEMO_MODE`: con valor `true`, permite probar el correo localmente con un enlace `.invalid` no funcional cuando las credenciales de Mercado Pago no están configuradas; no guarda registros y se desactiva automáticamente en producción.
 
 Configura estas variables en el `.env` del backend antes de aceptar solicitudes.
@@ -379,6 +379,12 @@ El panel está disponible en `/admin` y usa las credenciales `ADMIN_EMAIL` y
 `ADMIN_PASSWORD`. La sesión se firma en el backend y se guarda en una cookie
 HttpOnly, SameSite Strict, con vencimiento de 8 horas. Las rutas administrativas
 no aceptan el token de API desde el navegador y limitan los intentos de acceso.
+Las sesiones se registran en la base con un hash del token y se revocan al cerrar
+sesión. Cambiar `ADMIN_PASSWORD` o `ADMIN_SESSION_SECRET` invalida todas las
+sesiones administrativas. Las sesiones anteriores a este cambio dejan de ser
+válidas; hay que iniciar sesión de nuevo. En bases existentes, aplica
+`migrations/20261201-create-admin-sessions.sql` antes de desplegar si no se usa
+`sequelize.sync()`.
 Configura `CORS_ORIGIN` con el origen exacto del frontend.
 En el entorno local, consulta esos dos valores en el `.env` del backend; nunca
 compartas ni publiques ese archivo.

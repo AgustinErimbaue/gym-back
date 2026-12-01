@@ -19,6 +19,19 @@ export function isReservedEmailAddress(email) {
   return domain === "invalid" || domain.endsWith(".invalid");
 }
 
+function createEmailTransport() {
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
+    secure: process.env.SMTP_SECURE === "true",
+    requireTLS: true,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASSWORD,
+    },
+  });
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -104,17 +117,7 @@ export function buildRegistrationReceivedEmail({ member, plan, paymentUrl }) {
 }
 
 export async function sendRegistrationReceivedEmail({ member, plan, paymentUrl }) {
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-  });
-
-  await transporter.sendMail(buildRegistrationReceivedEmail({ member, plan, paymentUrl }));
+  await createEmailTransport().sendMail(buildRegistrationReceivedEmail({ member, plan, paymentUrl }));
 }
 
 export function buildRegistrationVerificationEmail({ member, verificationUrl }) {
@@ -152,17 +155,7 @@ export function buildRegistrationVerificationEmail({ member, verificationUrl }) 
 }
 
 export async function sendRegistrationVerificationEmail({ member, verificationUrl }) {
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-  });
-
-  await transporter.sendMail(buildRegistrationVerificationEmail({ member, verificationUrl }));
+  await createEmailTransport().sendMail(buildRegistrationVerificationEmail({ member, verificationUrl }));
 }
 
 export function buildPasswordResetEmail({ member, code }) {
@@ -193,15 +186,5 @@ export function buildPasswordResetEmail({ member, code }) {
 }
 
 export async function sendPasswordResetEmail({ member, code }) {
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-  });
-
-  await transporter.sendMail(buildPasswordResetEmail({ member, code }));
+  await createEmailTransport().sendMail(buildPasswordResetEmail({ member, code }));
 }

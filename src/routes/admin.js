@@ -386,7 +386,7 @@ router.post(
     body("password").isString().isLength({ min: 1, max: 200 }),
   ],
   validateRequest,
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       if (!requestOriginAllowed(req)) {
         return res.status(403).json({ error: "El origen de la solicitud no está permitido." });
@@ -418,7 +418,7 @@ router.post(
       }
 
       loginAttempts.delete(key);
-      setAdminSession(res, adminEmail);
+      await setAdminSession(res, adminEmail);
       return res.json({ email: adminEmail, expiresIn: sessionDurationSeconds });
     } catch (error) {
       return next(error);
@@ -430,12 +430,16 @@ router.get("/session", requireAdminSession, (req, res) => {
   res.json({ email: req.admin.email });
 });
 
-router.post("/logout", requireAdminSession, (req, res) => {
-  if (!requestOriginAllowed(req)) {
-    return res.status(403).json({ error: "El origen de la solicitud no está permitido." });
+router.post("/logout", requireAdminSession, async (req, res, next) => {
+  try {
+    if (!requestOriginAllowed(req)) {
+      return res.status(403).json({ error: "El origen de la solicitud no está permitido." });
+    }
+    await clearAdminSession(res, req.adminSessionTokenHash);
+    return res.status(204).end();
+  } catch (error) {
+    return next(error);
   }
-  clearAdminSession(res);
-  return res.status(204).end();
 });
 
 router.post("/webhooks/mercadopago", async (req, res, next) => {

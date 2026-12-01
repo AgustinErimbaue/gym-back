@@ -1,10 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import nodemailer from "nodemailer";
 import {
   buildRegistrationReceivedEmail,
   buildRegistrationVerificationEmail,
   isReservedEmailAddress,
+  sendPasswordResetEmail,
+  sendRegistrationReceivedEmail,
+  sendRegistrationVerificationEmail,
 } from "../src/services/welcomeEmail.js";
+
+test("todos los correos exigen TLS y propagan errores de envío", async (t) => {
+  const options = [];
+  t.mock.method(nodemailer, "createTransport", (config) => {
+    options.push(config);
+    return { sendMail: async () => { throw new Error("TLS unavailable"); } };
+  });
+  const member = { firstName: "Ana", lastName: "Prueba", email: "ana@example.invalid" };
+  const plan = { name: "Prueba", price: 0, durationDays: 30 };
+
+  await assert.rejects(sendRegistrationReceivedEmail({ member, plan }), /TLS unavailable/);
+  await assert.rejects(sendRegistrationVerificationEmail({ member, verificationUrl: "https://example.invalid" }), /TLS unavailable/);
+  await assert.rejects(sendPasswordResetEmail({ member, code: "123456" }), /TLS unavailable/);
+  assert.equal(options.length, 3);
+  for (const config of options) assert.equal(config.requireTLS, true);
+});
 
 test("detecta destinatarios .invalid que no pueden recibir correo", () => {
   assert.equal(isReservedEmailAddress("test@example.invalid"), true);

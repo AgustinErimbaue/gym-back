@@ -91,6 +91,13 @@ export const MemberPushToken = sequelize.define(
   },
 );
 
+export const AdminSession = sequelize.define("AdminSession", {
+  tokenHash: { type: DataTypes.STRING(64), primaryKey: true, field: "token_hash" },
+  expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },
+}, {
+  indexes: [{ fields: ["expires_at"] }],
+});
+
 export const Recipe = sequelize.define("Recipe", {
   id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
   title: { type: DataTypes.STRING(120), allowNull: false },
